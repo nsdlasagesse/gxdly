@@ -1,0 +1,20 @@
+/* 180 to 600 ms, ease-out. Nothing here runs when the phone asks for reduced motion. */
+@media (prefers-reduced-motion:no-preference){
+  .screen{animation:enter .28s cubic-bezier(.2,.7,.2,1)}
+  .bar i{transition:transform .6s cubic-bezier(.2,.7,.2,1);animation:grow .7s cubic-bezier(.2,.7,.2,1)}
+  .ring .arc{transition:stroke-dashoffset .3s linear}
+  .btn,.step,.seg span,.chk,.switch input,.dots i,.grid30 i{transition:background-color .2s ease-out,border-color .2s ease-out,transform .15s ease-out}
+  .btn:active:not(:disabled),.step:active:not(:disabled){transform:scale(.97)}
+  .chk::after{transition:opacity .18s ease-out}
+  .dots .on.today,.grid30 .on.today{animation:pop .35s cubic-bezier(.3,1.4,.5,1)}
+  .record,.sets .pill,.rec .pill{animation:pop .45s cubic-bezier(.3,1.4,.5,1) backwards}
+  .rec .pill{animation-delay:.25s}
+  .toast,dialog[open]{animation:enter .22s ease-out}
+}
+@media (prefers-reduced-motion:reduce){
+  .box .dot{display:none}
+  .box .side{display:block}
+}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes pop{from{opacity:0;transform:scale(.7)}}
