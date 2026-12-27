@@ -21,6 +21,7 @@ export function Daily() {
         <Tasks s={s} today={today} />
         <Section title="Read each day">
           <ul class="list">
+            <LinkRow to="daily/blueprint" title="Mindset & life blueprint" detail="All your sections, in one place" />
             {s.reading.map((p, i) => <LinkRow key={i} to={`daily/read/${i}`} title={p.title} detail={p.note} />)}
             <LinkRow to="daily/read/edit" title={s.reading.length > 1 ? 'Edit these texts' : 'Add your own text'} />
           </ul>

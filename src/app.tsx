@@ -7,6 +7,7 @@ import { goTab } from './lib/nav';
 import { Icon, Sprite } from './ui/icons';
 import { NowBar } from './ui/now';
 import { Confirm, ToastHost } from './ui/parts';
+import { Blueprint, ChapterScreen } from './screens/blueprint';
 import { Body, BodyForm } from './screens/body';
 import { Box, Meditation, SittingWatcher, WimHof } from './screens/breathe';
 import { Daily } from './screens/daily';
@@ -45,6 +46,7 @@ function pick([a, b, c, d]: string[]) {
       if (b === 'body') return c === 'new' ? <BodyForm /> : c === 'edit' ? <BodyForm id={d} /> : <Body id={c} />;
       return <You />;
     default:
+      if (b === 'blueprint') return c ? <ChapterScreen id={c} /> : <Blueprint />;
       if (b === 'habits') return <EditHabits />;
       if (b === 'read') return c === 'edit' ? <EditReading /> : <Reading index={Number(c)} />;
       return <Daily />;

@@ -19,6 +19,18 @@
 .reading{font-size:1.4rem;line-height:1.45}
 .reading p + p{margin-top:1rem}
 .reading + .list{margin-top:2rem}
+.chapter{font-size:1.05rem;line-height:1.55}
+.chapter > * + *{margin-top:.9rem}
+.chapter h2{font-size:1.5rem;font-weight:400;line-height:1.2;color:var(--lilac)}
+.chapter * + h2{margin-top:2rem}
+.chapter strong{font-weight:600;color:var(--lilac)}
+.chapter + .list{margin-top:2rem}
+.pull{font-size:1.65rem;line-height:1.25;padding:.35rem 0 .35rem 1rem;border-left:2px solid var(--orchid);overflow-wrap:break-word}
+.points{background:var(--raised);border:1px solid var(--edge);border-radius:1.15rem;padding:0 1rem}
+.points li{padding:.75rem 0}
+.points li + li{border-top:1px solid var(--rule)}
+.steps li{display:flex;gap:.85rem}
+.steps .serif{font-size:1.5rem;line-height:1.1;flex:none}
 .outline{min-height:55vh;line-height:1.6}
 .habit{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;width:100%;min-height:46px;text-align:left;margin:0!important}
 .habit + .habit{border-top:1px solid var(--rule)}

@@ -6,7 +6,7 @@ import { Icon } from './icons';
 
 /** Names shown on the way back, as iPhone apps do. */
 const NAMES: Record<string, string> = {
-  daily: 'Daily', focus: 'Focus', train: 'Train', 'train/history': 'All sessions', 'train/live': 'Session', timers: 'Timers',
+  daily: 'Daily', 'daily/blueprint': 'Blueprint', focus: 'Focus', train: 'Train', 'train/history': 'All sessions', 'train/live': 'Session', timers: 'Timers',
   rituals: 'Rituals', 'rituals/wimhof': 'Wim Hof', you: 'You', 'you/body': 'Body', 'you/league': 'League', 'you/settings': 'Settings', 'you/guide': 'Find your way',
 };
 

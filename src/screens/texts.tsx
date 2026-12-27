@@ -13,7 +13,7 @@ export function Reading({ index }: { index: number }) {
   const { reading } = useStore(), part = reading[index], next = reading[index + 1];
   if (!part) return <Screen title="Nothing here" back="daily"><ul class="list"><LinkRow to={EDIT} title="Write a text to read each day" /></ul></Screen>;
   return (
-    <Screen title={part.title} kicker={part.note} back="daily">
+    <Screen title={part.title} kicker={part.note} back={['daily', 'daily/blueprint']}>
       <div class="reading serif">{part.lines.map((l, i) => <p key={i}>{l}</p>)}</div>
       <ul class="list">
         {next && <LinkRow to={`daily/read/${index + 1}`} title={next.title} detail="Read next" />}
@@ -25,7 +25,7 @@ export function Reading({ index }: { index: number }) {
 
 export function EditReading() {
   const [text, setText] = useState(() => partsToText(getState().reading));
-  const [up] = useState(() => ['daily', ...getState().reading.map((_, i) => `daily/read/${i}`)]);
+  const [up] = useState(() => ['daily', 'daily/blueprint', ...getState().reading.map((_, i) => `daily/read/${i}`)]);
   const paste = async () => {
     let extra = '';
     try { extra = (await navigator.clipboard.readText()).trim(); } catch { /* refused: the field still takes a paste */ }

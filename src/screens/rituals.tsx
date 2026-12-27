@@ -10,6 +10,9 @@ export function Rituals() {
   return (
     <Screen title="Rituals">
       <AlterEgo />
+      <Section title="Mindset">
+        <ul class="list"><LinkRow to="daily/blueprint" title="Mindset & life blueprint" detail="Your rules, mantras and methods" /></ul>
+      </Section>
       <Section title="Breathe">
         <ul class="list">
           <LinkRow to="rituals/box" title="Box breathing" detail="6 rounds, about 1½ min" />

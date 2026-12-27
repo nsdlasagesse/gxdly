@@ -34,6 +34,7 @@ You > Settings and backup says "Ready without internet" once the whole app is on
 
 - `src/lib/`: rules and data, no interface. `routines.ts` holds the workouts and their targets.
 - `src/lib/defaults.ts`: first habits and texts. Public, so personal text goes in the app, never here.
+- `src/lib/blueprint.ts`: the Mindset & life blueprint sections, in the small markup of `richtext.ts`. Public too.
 - `src/ui/`: icons and shared parts.
 - `src/lib/nav.ts`: way back, kept scroll and slides. Use its `go` and `goBack`, never `history` directly.
 - `src/screens/`: one file per area.
