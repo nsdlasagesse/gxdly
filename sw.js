@@ -1,6 +1,6 @@
 /** Offline cache. The build fills in the version and the list of files. */
-const CACHE = 'gxdly-' + "725814df0d3d";
-const FILES = ["./","assets/index-B1Dc2Cu5.js","assets/index-DGRK26FP.css","fonts/EBGaramond-400.woff2","fonts/Inter-latin.woff2","fonts/licenses/EBGaramond-OFL.txt","fonts/licenses/Inter-OFL.txt","icon-180.png","icon-192.png","icon-512.png","icon.svg","index.html","manifest.webmanifest"];
+const CACHE = 'gxdly-' + "01e71a94633d";
+const FILES = ["./","assets/index-Cwa2T7WX.css","assets/index-DGs4fSMd.js","fonts/EBGaramond-400.woff2","fonts/Inter-latin.woff2","fonts/licenses/EBGaramond-OFL.txt","fonts/licenses/Inter-OFL.txt","icon-180.png","icon-192.png","icon-512.png","icon.svg","index.html","manifest.webmanifest"];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE)
