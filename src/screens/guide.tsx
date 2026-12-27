@@ -2,7 +2,11 @@
 import { LinkRow, Screen, Section } from '../ui/parts';
 
 const MAP: [string, [to: string, title: string, detail: string][]][] = [
-  ['Daily', [['daily', 'Tasks, habits, gratitude', 'What you do and note each day']]],
+  ['Daily', [
+    ['daily', 'Tasks, gratitude, habits', 'What you do and note each day'],
+    ['daily/read/0', 'Texts to read each day', 'Your gratitude and your why'],
+    ['daily/habits', 'Edit habits', 'Add, rename or remove one'],
+  ]],
   ['Focus', [['focus', 'Focus blocks', 'A timer tied to one task, then a break']]],
   ['Train', [
     ['train', 'Start a session', 'Your next routine, and all the others'],

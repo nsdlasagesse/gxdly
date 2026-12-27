@@ -15,6 +15,7 @@ import { Guide } from './screens/guide';
 import { LiveSession, RestWatcher } from './screens/live';
 import { PerfectWeek, Rituals } from './screens/rituals';
 import { Session } from './screens/session';
+import { EditHabits, EditReading, Reading } from './screens/texts';
 import { Timers, TimerWatcher } from './screens/timers';
 import { History, RoutineDetail, Train } from './screens/train';
 import { LeagueScreen, SettingsScreen, You } from './screens/you';
@@ -43,7 +44,10 @@ function pick([a, b, c, d]: string[]) {
       if (b === 'guide') return <Guide />;
       if (b === 'body') return c === 'new' ? <BodyForm /> : c === 'edit' ? <BodyForm id={d} /> : <Body id={c} />;
       return <You />;
-    default: return <Daily />;
+    default:
+      if (b === 'habits') return <EditHabits />;
+      if (b === 'read') return c === 'edit' ? <EditReading /> : <Reading index={Number(c)} />;
+      return <Daily />;
   }
 }
 

@@ -3,7 +3,10 @@
 
 export type Day = string; // local date, YYYY-MM-DD
 export type Metric = 'reps' | 'time' | 'weight';
-export type HabitId = 'train' | 'focus' | 'breathe' | 'read' | 'screen' | 'sleep';
+/** The owner's own list. Some ids are fixed: see defaults.ts. */
+export interface Habit { id: string; name: string; detail: string; group: string }
+/** A text to read each day, one paragraph per line. */
+export interface Part { title: string; note: string; lines: string[] }
 export type CardioKind = 'rope' | 'bike';
 export type BreathKind = 'box' | 'wimhof' | 'meditation';
 export type TimerMode = 'emom' | 'amrap' | 'tabata' | 'stopwatch';
@@ -76,8 +79,10 @@ export interface Scan { id: string; day: Day; v: Partial<Record<ScanKey, number>
 export interface State {
   version: 1;
   tasks: Task[];
-  /** Hand-made choices. Without one, Train, Focus and Breathe follow the logs. */
-  habits: Record<Day, Partial<Record<HabitId, boolean>>>;
+  /** Hand-made choices. Without one, train, focus and breathe follow the logs. */
+  habits: Record<Day, Record<string, boolean>>;
+  habitList: Habit[];
+  reading: Part[];
   gratitude: Record<Day, string[]>;
   focus: FocusLog[];
   breaths: BreathLog[];

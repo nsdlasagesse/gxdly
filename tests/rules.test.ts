@@ -6,6 +6,12 @@ import { achievements, habitDone, league, levelOf, streak, toggleHabit, totalXp,
 import { emptyState, parseState } from '../src/lib/schema';
 import { entry, workout } from './helpers';
 
+/** A short list, so four habits are enough for the streak. */
+const sixHabits = () => {
+  const s = emptyState(), six = ['train', 'focus', 'breathe', 'read', 'screen', 'sleep'];
+  return { ...s, habitList: s.habitList.filter((h) => six.includes(h.id)) };
+};
+
 test('days survive clock changes and year ends', () => {
   expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
   expect(daysBetween('2027-03-27', '2027-03-29')).toBe(2);
@@ -55,7 +61,7 @@ test('a hand-made habit choice wins over the log', () => {
 });
 
 test('today never breaks the streak', () => {
-  const s = emptyState(), good = { train: true, focus: true, read: true, sleep: true };
+  const s = sixHabits(), good = { train: true, focus: true, read: true, sleep: true };
   s.habits = { '2027-01-02': good, '2027-01-03': good };
   expect(streak(s, '2027-01-04')).toBe(2);
   expect(streak(s, '2027-01-05')).toBe(0);

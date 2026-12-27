@@ -7,13 +7,24 @@
 .done .t{color:var(--muted);text-decoration:line-through}
 .rows + .add{border-top:1px solid var(--rule);padding-top:.75rem}
 .add > * + *{margin-top:.5rem}
-.habits .days{display:flex;justify-content:flex-end;gap:.4rem;font-size:.75rem;color:var(--muted)}
-.habits .days span{width:.95rem;text-align:center}
+.habits{--dot:min(.95rem,5vw);--gap:min(.4rem,1.5vw)}
+.habits .days{display:flex;justify-content:flex-end;gap:var(--gap);font-size:.75rem;color:var(--muted)}
+.habits .group > .spread{flex-wrap:wrap}
+.habits .days span{width:var(--dot);text-align:center}
 .habits .days .now{color:var(--lilac);font-weight:600}
+.group + .group{margin-top:1rem}
+.habits .group > .spread{min-height:2rem}
+.habit .name{flex:1 1 6.5rem;min-width:0;overflow-wrap:anywhere;padding:.35rem .5rem .35rem 0}
+.habit .name > span{display:block;line-height:1.35}
+.reading{font-size:1.4rem;line-height:1.45}
+.reading p + p{margin-top:1rem}
+.reading + .list{margin-top:2rem}
+.outline{min-height:55vh;line-height:1.6}
 .habit{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;width:100%;min-height:46px;text-align:left;margin:0!important}
 .habit + .habit{border-top:1px solid var(--rule)}
-.dots{display:flex;gap:.4rem}
-.dots i,.grid30 i{width:.95rem;aspect-ratio:1;border-radius:50%;border:1.5px solid var(--control);display:grid;place-items:center}
+.dots{display:flex;gap:var(--gap)}
+.dots i{flex:none}
+.dots i,.grid30 i{width:var(--dot);aspect-ratio:1;border-radius:50%;border:1.5px solid var(--control);display:grid;place-items:center}
 .dots .on,.grid30 .on{background:var(--orchid);border-color:var(--orchid)}
 .dots .today,.grid30 .today{outline:1.5px solid var(--lilac);outline-offset:2px}
 .dots .future,.grid30 .future{border-color:transparent}

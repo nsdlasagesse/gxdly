@@ -1,25 +1,22 @@
 /** XP, levels, habits, achievements and league. All derived, so undoing a thing removes its XP. */
 import { addDays } from './date';
 import { allRecords } from './history';
-import type { Day, HabitId, State, Task } from './types';
+import type { Day, State, Task } from './types';
 
-export const HABITS: { id: HabitId; name: string }[] = [
-  { id: 'train', name: 'Train' },
-  { id: 'focus', name: 'Focus' },
-  { id: 'breathe', name: 'Breathe' },
-  { id: 'read', name: 'Read' },
-  { id: 'screen', name: 'Screen time' },
-  { id: 'sleep', name: 'Sleep early' },
-];
+/** Focus blocks that fill the habit alone. */
+export const FOCUS_GOAL = 4;
 
-interface Logged { train: Set<Day>; focus: Set<Day>; breathe: Set<Day> }
+interface Logged { train: Set<Day>; focus: Set<Day>; breathe: Set<Day>; anyFocus: Set<Day> }
 const cache = new WeakMap<State, Logged>();
 function logged(s: State): Logged {
   let l = cache.get(s);
   if (!l) {
+    const blocks = new Map<Day, number>();
+    for (const f of s.focus) blocks.set(f.day, (blocks.get(f.day) ?? 0) + 1);
     l = {
       train: new Set(s.workouts.map((w) => w.day)),
-      focus: new Set(s.focus.map((f) => f.day)),
+      focus: new Set([...blocks].filter(([, n]) => n >= FOCUS_GOAL).map(([day]) => day)),
+      anyFocus: new Set(blocks.keys()),
       breathe: new Set(s.breaths.map((b) => b.day)),
     };
     cache.set(s, l);
@@ -28,28 +25,36 @@ function logged(s: State): Logged {
 }
 
 /** A choice made by hand wins over the logs. */
-export function habitDone(s: State, id: HabitId, day: Day): boolean {
+export function habitDone(s: State, id: string, day: Day): boolean {
   const manual = s.habits[day]?.[id];
   if (manual !== undefined) return manual;
   return id === 'train' || id === 'focus' || id === 'breathe' ? logged(s)[id].has(day) : false;
 }
 
 /** Turns a habit over. A choice is kept only when it differs from the logs, so an undone tap leaves no trace. */
-export function toggleHabit(s: State, id: HabitId, day: Day): void {
+export function toggleHabit(s: State, id: string, day: Day): void {
   const on = habitDone(s, id, day), own = (s.habits[day] ??= {});
   delete own[id];
   if (habitDone(s, id, day) === on) own[id] = !on;
 }
 
-export const habitCount = (s: State, day: Day): number => HABITS.filter((h) => habitDone(s, h.id, day)).length;
+export const habitCount = (s: State, day: Day): number => s.habitList.filter((h) => habitDone(s, h.id, day)).length;
 
-/** Days in a row with 4 habits of 6. Today only adds, it never breaks the streak. */
+/** Two habits of three keep the streak: 4 of 6, 11 of 16. */
+export const habitGoal = (s: State): number => Math.ceil(s.habitList.length * 2 / 3);
+
+/** Days in a row with enough habits. Today only adds, it never breaks the streak. */
 export function streak(s: State, today: Day): number {
-  let day = habitCount(s, today) >= 4 ? today : addDays(today, -1);
+  const goal = Math.max(1, habitGoal(s));
+  let day = habitCount(s, today) >= goal ? today : addDays(today, -1);
   let n = 0;
-  while (habitCount(s, day) >= 4) { n++; day = addDays(day, -1); }
+  while (habitCount(s, day) >= goal) { n++; day = addDays(day, -1); }
   return n;
 }
+
+/** Every habit kept that day, even one since taken off the list: editing the list never costs XP. */
+const keptCount = (s: State, day: Day): number =>
+  [...new Set(['train', 'focus', 'breathe', ...Object.keys(s.habits[day] ?? {})])].filter((id) => habitDone(s, id, day)).length;
 
 export const gratitudeCount = (s: State, day: Day): number =>
   (s.gratitude[day] ?? []).filter((t) => t.trim()).length;
@@ -101,7 +106,7 @@ export function totalXp(s: State): number {
   xp += s.workouts.length * XP.session;
   for (const hits of allRecords(s.workouts).values()) xp += hits.length * XP.record;
   xp += achievements(s).filter((a) => a.got).length * XP.achievement;
-  for (const day of activeDays(s)) xp += habitCount(s, day) * XP.habit;
+  for (const day of activeDays(s)) xp += keptCount(s, day) * XP.habit;
   for (const day of Object.keys(s.gratitude)) xp += gratitudeCount(s, day) * XP.gratitude;
   return xp + challengeDays(s).reduce((a, n) => a + n, 0) * XP.challenge;
 }
@@ -139,14 +144,17 @@ export function league(s: State, today: Day): League {
   const rate = (perWeek: number, test: (d: Day) => boolean) =>
     Math.round(Math.min(1, days.filter(test).length / (perWeek * 6)) * 100);
   const doneTasks = new Set(s.tasks.filter((t) => t.done).map((t) => t.day));
+  const has = (id: string) => s.habitList.some((h) => h.id === id);
+  // A habit taken off the list no longer weighs on the league.
+  const own = (id: string, name: string): Signal[] => (has(id) ? [{ name, goal: 'Every day', score: rate(7, (d) => habitDone(s, id, d)) }] : []);
   const signals: Signal[] = [
     { name: 'Tasks', goal: '5 days a week', score: rate(5, (d) => doneTasks.has(d)) },
-    { name: 'Focus', goal: '5 days a week', score: rate(5, (d) => habitDone(s, 'focus', d)) },
+    { name: 'Focus', goal: '5 days a week', score: rate(5, (d) => s.habits[d]?.focus ?? logged(s).anyFocus.has(d)) },
     { name: 'Training', goal: '4 days a week', score: rate(4, (d) => habitDone(s, 'train', d)) },
     { name: 'Breathing', goal: 'Every day', score: rate(7, (d) => habitDone(s, 'breathe', d)) },
-    { name: 'Reading', goal: 'Every day', score: rate(7, (d) => habitDone(s, 'read', d)) },
-    { name: 'Screen time', goal: 'Every day', score: rate(7, (d) => habitDone(s, 'screen', d)) },
-    { name: 'Sleep', goal: 'Every day', score: rate(7, (d) => habitDone(s, 'sleep', d)) },
+    ...own('read', 'Reading'),
+    ...own('screen', 'Screen time'),
+    ...own('sleep', 'Sleep'),
     { name: 'Gratitude', goal: 'Every day', score: rate(7, (d) => gratitudeCount(s, d) > 0) },
   ];
   const points = Math.round(signals.reduce((n, x) => n + x.score, 0) / signals.length * 10);

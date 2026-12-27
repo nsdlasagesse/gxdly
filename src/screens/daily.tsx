@@ -1,9 +1,9 @@
-/** Home: today's three tasks, the habits of the week, three lines of gratitude. */
+/** Home: today's three tasks, the texts to read, three lines of gratitude, the habits of the week. */
 import { useState } from 'preact/hooks';
 import { addDays, count, longDate, weekOf } from '../lib/date';
 import { isInstalled } from '../lib/device';
 import { keepFocus, useToday } from '../lib/hooks';
-import { gratitudeCount, habitCount, habitDone, HABITS, league, levelOf, streak, toggleHabit, totalXp, unfinished, XP } from '../lib/progress';
+import { gratitudeCount, FOCUS_GOAL, habitCount, habitDone, habitGoal, league, levelOf, streak, toggleHabit, totalXp, unfinished, XP } from '../lib/progress';
 import { getState, newId, replace, update, useStore } from '../lib/store';
 import type { Day, State } from '../lib/types';
 import { Crest, Icon } from '../ui/icons';
@@ -19,8 +19,14 @@ export function Daily() {
         <Rank s={s} today={today} />
         {inBrowser && <ul class="list"><LinkRow to="you/settings" title="Put Gxdly on your home screen" detail="Do it first: the icon keeps its own data" /></ul>}
         <Tasks s={s} today={today} />
-        <Habits s={s} today={today} />
+        <Section title="Read each day">
+          <ul class="list">
+            {s.reading.map((p, i) => <LinkRow key={i} to={`daily/read/${i}`} title={p.title} detail={p.note} />)}
+            <LinkRow to="daily/read/edit" title={s.reading.length > 1 ? 'Edit these texts' : 'Add your own text'} />
+          </ul>
+        </Section>
         <Gratitude s={s} today={today} />
+        <Habits s={s} today={today} />
       </Screen>
     </>
   );
@@ -86,7 +92,7 @@ function Tasks({ s, today }: { s: State; today: Day }) {
         {tasks.length < 3 && (
           <form class="add" onSubmit={add}>
             <label for="new-task" class="sm lilac">{tasks.length ? 'Add a task' : 'What are the three things that move you forward?'}</label>
-            <input id="new-task" class="field" value={title} maxLength={80} placeholder="Edit TikTok 02" enterkeyhint="done"
+            <input id="new-task" class="field" value={title} maxLength={80} placeholder="Master my marketing book" enterkeyhint="done"
               onInput={(e) => setTitle(e.currentTarget.value)} />
             {title.trim() && (
               <div class="spread">
@@ -109,25 +115,30 @@ function Habits({ s, today }: { s: State; today: Day }) {
   const [back, setBack] = useState(false);
   const day = back ? addDays(today, -1) : today, when = back ? 'yesterday' : 'today';
   const week = weekOf(day), run = streak(s, today);
+  const total = s.habitList.length, groups = [...new Set(s.habitList.map((h) => h.group))];
   return (
-    <Section title="Habits" aside={back ? `Yesterday, ${habitCount(s, day)} of 6` : run ? `${run}-day streak` : `${habitCount(s, today)} of 6 today`}>
+    <Section title="Habits" aside={back ? `Yesterday, ${habitCount(s, day)} of ${total}` : run ? `${run}-day streak` : `${habitCount(s, today)} of ${total} today`}>
       <div class="card habits">
-        <div class="days" aria-hidden="true">{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) =>
-          <span class={week[i] === day ? 'now' : ''}>{d}</span>)}</div>
-        {HABITS.map((h) => {
-          const on = habitDone(s, h.id, day);
-          return (
-            <button key={h.id} class="habit" aria-pressed={on}
-              aria-label={`${h.name} ${when}. ${count(week.filter((d) => habitDone(s, h.id, d)).length, 'day')} ${back ? 'that' : 'this'} week.`}
-              onClick={() => update((d) => toggleHabit(d, h.id, day))}>
-              <span>{h.name}</span>
-              <span class="dots" aria-hidden="true">{week.map((d) =>
-                <i class={`${habitDone(s, h.id, d) ? 'on' : ''} ${d === day ? 'today' : ''} ${d > today ? 'future' : ''}`} />)}</span>
-            </button>
-          );
-        })}
-        <p class="muted sm note">Tap a row to mark {when}. Sessions, blocks and breathing fill in alone. 4 of 6 keeps the streak.</p>
+        {groups.map((g) => (
+          <div key={g} class="group">
+            <div class="spread">
+              <h3 class="sm lilac">{g}</h3>
+              <div class="days" aria-hidden="true">{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span class={week[i] === day ? 'now' : ''}>{d}</span>)}</div>
+            </div>
+            {s.habitList.filter((h) => h.group === g).map((h) => (
+              <button key={h.id} class="habit" aria-pressed={habitDone(s, h.id, day)}
+                aria-label={`${h.name}${h.detail && `, ${h.detail}`}, ${when}. ${count(week.filter((d) => habitDone(s, h.id, d)).length, 'day')} ${back ? 'that' : 'this'} week.`}
+                onClick={() => update((d) => toggleHabit(d, h.id, day))}>
+                <span class="name"><span>{h.name}</span>{h.detail && <span class="muted sm">{h.detail}</span>}</span>
+                <span class="dots" aria-hidden="true">{week.map((d) =>
+                  <i class={`${habitDone(s, h.id, d) ? 'on' : ''} ${d === day ? 'today' : ''} ${d > today ? 'future' : ''}`} />)}</span>
+              </button>
+            ))}
+          </div>
+        ))}
+        <p class="muted sm note">Tap a row to mark {when}. Workouts, breathing and {FOCUS_GOAL} focus blocks fill in alone. {habitGoal(s)} of {total} keeps the streak.</p>
         <button class="link" onClick={() => setBack(!back)}>{back ? 'Back to today' : 'Correct yesterday'}</button>
+        <a class="link" href="#/daily/habits">Edit habits</a>
       </div>
     </Section>
   );

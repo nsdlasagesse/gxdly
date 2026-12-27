@@ -1,10 +1,11 @@
 /** Empty state, and a strict reader for saved data and backup files. */
 import { idle } from './clock';
+import { HABITS, READING } from './defaults';
 import type { State } from './types';
 
 export const emptyState = (): State => ({
   version: 1,
-  tasks: [], habits: {}, gratitude: {}, focus: [], breaths: [], breakSets: [], workouts: [],
+  tasks: [], habits: {}, habitList: structuredClone(HABITS), reading: structuredClone(READING), gratitude: {}, focus: [], breaths: [], breakSets: [], workouts: [],
   live: null, focusTimer: null, sitting: null,
   timer: { mode: 'emom', clock: idle() },
   timerRounds: { emom: 10, amrap: 12, tabata: 8 },
@@ -41,6 +42,8 @@ const shape: Record<keyof State, Check> = {
   version: oneOf(1),
   tasks: list(obj({ id: str, day, title: str, blocks: num, done: bool })),
   habits: byDay((v) => typeof v === 'object' && v !== null && Object.values(v).every(bool)),
+  habitList: list(obj({ id: str, name: str, detail: str, group: str })),
+  reading: list(obj({ title: str, note: str, lines: list(str) })),
   gratitude: byDay(list(str)),
   focus: list(obj({ id: str, day, minutes: num, title: str, taskId: nil(str) })),
   breaths: list(obj({ id: str, day, kind: oneOf('box', 'wimhof', 'meditation') })),
