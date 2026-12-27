@@ -6,6 +6,8 @@ import type { State } from './types';
 const KEY = 'gxdly';
 const DAMAGED = 'gxdly-damaged';
 
+/** Unreadable data with no safe copy. Nothing is saved over it until the owner lets it go. */
+let locked: string | null = null;
 let state: State = load();
 let saveFailed = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -19,20 +21,31 @@ function load(): State {
   const parsed = parseState(raw);
   if (parsed) return parsed;
   // Never overwrite data we could not read: keep a copy aside.
-  try { if (localStorage.getItem(DAMAGED) === null) localStorage.setItem(DAMAGED, raw); } catch { /* storage full */ }
+  try {
+    const old = localStorage.getItem(DAMAGED);
+    if (old === null) localStorage.setItem(DAMAGED, raw);
+    else if (old !== raw) locked = raw;
+  } catch { locked = raw; }
   return emptyState();
 }
 
 /** Data we could not read, kept until the owner lets it go. */
 export function damagedCopy(): string | null {
+  if (locked !== null) return locked;
   try { return localStorage.getItem(DAMAGED); } catch { return null; }
 }
-export const dropDamaged = (): void => localStorage.removeItem(DAMAGED);
+export const savingLocked = (): boolean => locked !== null;
+export function dropDamaged(): void {
+  if (locked === null) { localStorage.removeItem(DAMAGED); return; }
+  locked = null;
+  replace(state);
+}
 
 export function flush(): void {
   if (timer === undefined) return;
   clearTimeout(timer);
   timer = undefined;
+  if (locked !== null) return;
   let failed = false;
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { failed = true; }
   if (failed !== saveFailed) { saveFailed = failed; emit(); }
@@ -40,9 +53,10 @@ export function flush(): void {
 
 export const getState = (): State => state;
 
-/** Change a copy, then publish it: `update((s) => { s.counter++ })`. */
+/** Change a copy, then publish it: `update((s) => { s.counter++ })`. A past workout is shared, never copied: replace it, do not edit it. */
 export function update(change: (draft: State) => void): void {
-  const draft = structuredClone(state);
+  const { workouts, ...rest } = state;
+  const draft: State = { ...structuredClone(rest), workouts: [...workouts] };
   change(draft);
   replace(draft);
 }

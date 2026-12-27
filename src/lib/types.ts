@@ -1,4 +1,5 @@
-/** Shape of everything Gxdly saves on the phone. Bump `version` when it changes. */
+/** Shape of everything Gxdly saves on the phone. Give a new field an empty default in schema.ts.
+ * Never bump `version` without a migration: saved data and backups would become unreadable. */
 
 export type Day = string; // local date, YYYY-MM-DD
 export type Metric = 'reps' | 'time' | 'weight';
@@ -60,9 +61,17 @@ export interface FocusTimer {
   taskId: string | null;
   clock: Clock;
 }
+/** A running meditation. It ends by itself, even if the phone closed the app. */
+export interface Sitting { id: string; minutes: number; startedAt: number }
 export interface RoundTimer { mode: TimerMode; clock: Clock }
 export interface Challenge { title: string; start: Day; days: Record<Day, true> }
 export interface PlanBlock { id: string; weekday: number; start: number; end: number; label: string }
+
+export type ScanKey =
+  | 'weight' | 'fat' | 'muscle' | 'bone' | 'functional' | 'bmr' | 'legScore' | 'score' | 'cell'
+  | `${'muscle' | 'fat'}${'Trunk' | 'ArmL' | 'ArmR' | 'LegL' | 'LegR'}`;
+/** One reading of a smart scale. Weight, fat and muscle are always there. */
+export interface Scan { id: string; day: Day; v: Partial<Record<ScanKey, number>> }
 
 export interface State {
   version: 1;
@@ -76,6 +85,7 @@ export interface State {
   workouts: Workout[];
   live: Live | null;
   focusTimer: FocusTimer | null;
+  sitting: Sitting | null;
   timer: RoundTimer;
   timerRounds: { emom: number; amrap: number; tabata: number };
   counter: number;
@@ -84,5 +94,6 @@ export interface State {
   pastChallenges: Challenge[];
   alterEgo: { name: string; traits: string };
   plan: PlanBlock[];
+  scans: Scan[];
   settings: { sound: boolean };
 }

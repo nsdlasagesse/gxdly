@@ -1,7 +1,7 @@
 /** XP, levels, habits, achievements and league. All derived, so undoing a thing removes its XP. */
 import { addDays } from './date';
 import { allRecords } from './history';
-import type { Day, HabitId, State } from './types';
+import type { Day, HabitId, State, Task } from './types';
 
 export const HABITS: { id: HabitId; name: string }[] = [
   { id: 'train', name: 'Train' },
@@ -53,6 +53,14 @@ export function streak(s: State, today: Day): number {
 
 export const gratitudeCount = (s: State, day: Day): number =>
   (s.gratitude[day] ?? []).filter((t) => t.trim()).length;
+
+/** Open tasks of the last 7 days, newest first. A title used again later is not offered twice. */
+export function unfinished(s: State, today: Day): Task[] {
+  const from = addDays(today, -7);
+  return s.tasks
+    .filter((t) => !t.done && t.day >= from && t.day < today && !s.tasks.some((n) => n.title === t.title && n.day > t.day))
+    .sort((a, b) => b.day.localeCompare(a.day));
+}
 
 const challengeDays = (s: State): number[] =>
   [...s.pastChallenges, ...(s.challenge ? [s.challenge] : [])].map((c) => Object.keys(c.days).length);

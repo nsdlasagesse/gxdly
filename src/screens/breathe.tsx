@@ -2,17 +2,18 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { mmss, toDay } from '../lib/date';
 import { ring, unlockSound, useWakeLock } from '../lib/device';
-import { go, useNow } from '../lib/hooks';
+import { useNow } from '../lib/hooks';
+import { goBack } from '../lib/nav';
 import { XP } from '../lib/progress';
-import { newId, update } from '../lib/store';
+import { getState, newId, update, useStore } from '../lib/store';
 import type { BreathKind } from '../lib/types';
-import { Choice, Ring, Screen, toast } from '../ui/parts';
+import { Choice, Confirm, Ring, Screen, toast } from '../ui/parts';
 
 function finish(kind: BreathKind): void {
   update((d) => { d.breaths.push({ id: newId(), day: toDay(), kind }); });
   ring(true);
   toast(`Well done, +${XP.breath} XP`);
-  go('rituals', true);
+  goBack('rituals');
 }
 
 const PHASES = ['Breathe in', 'Hold', 'Breathe out', 'Hold'];
@@ -43,18 +44,41 @@ export function Box() {
   );
 }
 
+/** Runs on every screen: a meditation is logged even if the phone closed the app meanwhile. */
+export function SittingWatcher() {
+  const sit = useStore().sitting, now = useNow(!!sit, 500);
+  const ends = sit ? sit.startedAt + sit.minutes * 60_000 : 0, over = !!sit && now >= ends;
+  useEffect(() => {
+    if (!over || getState().sitting?.id !== sit!.id) return;
+    update((d) => { d.breaths.push({ id: sit!.id, day: toDay(ends), kind: 'meditation' }); d.sitting = null; });
+    ring(true);
+    toast(`Meditation logged, +${XP.breath} XP`);
+    if (location.hash === '#/rituals/meditation') goBack('rituals');
+  }, [over]);
+  return null;
+}
+
 export function Meditation() {
-  const [minutes, setMinutes] = useState(10), [from, setFrom] = useState<number | null>(null);
+  const sit = useStore().sitting, from = sit?.startedAt ?? null;
+  const [length, setMinutes] = useState(10), minutes = sit?.minutes ?? length;
   const now = useNow(from !== null);
-  const total = minutes * 60, left = from === null ? total : total - (now - from) / 1000, over = left <= 0;
+  const total = minutes * 60, left = from === null ? total : Math.max(0, total - (now - from) / 1000);
+  const [asking, setAsking] = useState(false);
+  const stop = () => update((d) => { d.sitting = null; });
   useWakeLock(from !== null);
-  useEffect(() => { if (over) finish('meditation'); }, [over]);
   return (
     <Screen title="Meditation" kicker="Sitting or lying, eyes closed" back="rituals">
       {from === null && <Choice label="Length" value={minutes} onChange={setMinutes} options={[5, 10, 15, 20].map((m) => ({ value: m, text: `${m} min` }))} />}
       <Ring share={1 - left / total}><p class="clock serif" role="timer">{mmss(Math.ceil(left))}</p><p class="muted sm">of {minutes} minutes</p></Ring>
-      <div class="card"><p>Come back to the breath</p><p class="muted sm">Your mind will wander. Noticing it is the practice. A bell ends the session.</p></div>
-      <button class={`btn wide ${from === null ? 'primary' : 'ghost'}`} onClick={() => { unlockSound(); if (from === null) ring(); setFrom(from === null ? Date.now() : null); }}>{from === null ? 'Start' : 'Stop'}</button>
+      <div class="card"><p>Come back to the breath</p><p class="muted sm">Your mind will wander. Noticing it is the practice.</p></div>
+      <div class="card"><p>A bell ends the session</p><p class="muted sm">It needs the screen on. If you hear nothing, turn Silent Mode off.</p></div>
+      <button class={`btn wide ${from === null ? 'primary' : 'ghost'}`} onClick={() => {
+        unlockSound();
+        if (from === null) { ring(); update((d) => { d.sitting = { id: newId(), minutes, startedAt: Date.now() }; }); }
+        // Under a minute there is nothing to lose.
+        else if (Date.now() - from < 60_000) stop(); else setAsking(true);
+      }}>{from === null ? 'Start' : 'Stop'}</button>
+      {asking && sit && <Confirm title="Stop this meditation?" text="It will not be logged." action="Stop meditation" onYes={stop} onClose={() => setAsking(false)} />}
     </Screen>
   );
 }
@@ -105,7 +129,7 @@ export function WimHof() {
       <p class="serif ttl center-text" role="status">{text}</p>
       {step.name === 'hold' && <button class="btn primary wide" onClick={() => { setHolds([...holds, Math.floor(s)]); next('recover'); }}>I need to breathe</button>}
       {holds.length > 0 && <p class="muted sm center-text">Your holds: {holds.map(mmss).join(', ')}</p>}
-      <button class="btn ghost wide" onClick={() => go('rituals', true)}>Stop</button>
+      <button class="btn ghost wide" onClick={() => goBack('rituals')}>Stop</button>
     </Screen>
   );
 }

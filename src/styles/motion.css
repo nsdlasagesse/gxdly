@@ -1,6 +1,11 @@
 /* 180 to 600 ms, ease-out. Nothing here runs when the phone asks for reduced motion. */
 @media (prefers-reduced-motion:no-preference){
-  .screen{animation:enter .28s cubic-bezier(.2,.7,.2,1)}
+  /* Deeper comes from the right, back from the left, another tab only fades. */
+  .screen{animation:push .24s cubic-bezier(.2,.8,.2,1)}
+  [data-nav=pop] .screen{animation-name:pop-in}
+  [data-nav=tab] .screen{animation:fade .14s ease-out}
+  [data-nav=none] .screen{animation:none}
+  .top > span{transition:opacity .15s ease-out}
   .bar i{transition:transform .6s cubic-bezier(.2,.7,.2,1);animation:grow .7s cubic-bezier(.2,.7,.2,1)}
   .ring .arc{transition:stroke-dashoffset .3s linear}
   .btn,.step,.seg span,.chk,.switch input,.dots i,.grid30 i{transition:background-color .2s ease-out,border-color .2s ease-out,transform .15s ease-out}
@@ -15,6 +20,9 @@
   .box .dot{display:none}
   .box .side{display:block}
 }
+@keyframes push{from{opacity:0;transform:translateX(28px)}}
+@keyframes pop-in{from{opacity:0;transform:translateX(-28px)}}
+@keyframes fade{from{opacity:0}}
 @keyframes enter{from{opacity:0;transform:translateY(8px)}}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes pop{from{opacity:0;transform:scale(.7)}}

@@ -1,6 +1,6 @@
 /** Rituals home: alter ego, breathing, perfect week, 30-day challenge. */
 import { useState } from 'preact/hooks';
-import { addDays, daysBetween, hhmm, weekday } from '../lib/date';
+import { addDays, daysBetween, hhmm, splitNight, weekday } from '../lib/date';
 import { keepFocus, useToday } from '../lib/hooks';
 import { newId, update, useStore } from '../lib/store';
 import { Icon } from '../ui/icons';
@@ -63,6 +63,7 @@ function Challenge() {
         <form class="card add" onSubmit={(e) => {
           e.preventDefault();
           if (title.trim()) update((d) => { d.challenge = { title: title.trim(), start: today, days: {} }; });
+          keepFocus('.grid30 + .btn');
         }}>
           <label for="challenge" class="sm lilac">One promise, every day for 30 days</label>
           <input id="challenge" class="field" value={title} maxLength={60} placeholder="100 push-ups a day" onInput={(e) => setTitle(e.currentTarget.value)} />
@@ -72,6 +73,7 @@ function Challenge() {
     );
   }
   const n = daysBetween(c.start, today) + 1, kept = Object.keys(c.days).length, on = !!c.days[today];
+  const yesterday = addDays(today, -1), was = !!c.days[yesterday];
   return (
     <Section title="30-day challenge" aside={n <= 30 ? `Day ${n} of 30` : 'Over'}>
       <div class="card">
@@ -85,6 +87,10 @@ function Challenge() {
           <button class={`btn wide ${on ? 'ghost' : 'primary'}`} aria-pressed={on}
             onClick={() => update((d) => { if (on) delete d.challenge!.days[today]; else d.challenge!.days[today] = true; })}>
             {on ? <><Icon name="check" size={18} />Kept today</> : 'I kept it today'}</button>
+        )}
+        {n > 1 && n <= 31 && (
+          <button class="link" aria-pressed={was} onClick={() => update((d) => { if (was) delete d.challenge!.days[yesterday]; else d.challenge!.days[yesterday] = true; })}>
+            {was ? 'Yesterday is kept, undo' : 'I kept it yesterday'}</button>
         )}
         <button class="link" onClick={() => setAsking(true)}>{n > 30 ? 'Start a new one' : 'Stop this challenge'}</button>
       </div>
@@ -102,7 +108,8 @@ export function PerfectWeek() {
   const s = useStore(), today = useToday();
   const [day, setDay] = useState(weekday(today)), [start, setStart] = useState(420), [end, setEnd] = useState(480), [label, setLabel] = useState('');
   const blocks = s.plan.filter((b) => b.weekday === day).sort((a, b) => a.start - b.start);
-  const clash = blocks.find((b) => start < b.end && end > b.start);
+  const spans = splitNight(day, start, end);
+  const clash = s.plan.find((b) => spans.some((x) => x.weekday === b.weekday && x.start < b.end && x.end > b.start));
   const valid = end > start && !clash && label.trim() !== '';
   return (
     <Screen title="Perfect week" kicker="How you would live it, block by block" back="rituals">
@@ -118,25 +125,26 @@ export function PerfectWeek() {
       <form class="card add" onSubmit={(e) => {
         e.preventDefault();
         if (!valid) return;
-        update((d) => { d.plan.push({ id: newId(), weekday: day, start, end, label: label.trim() }); });
+        update((d) => { for (const x of spans) d.plan.push({ id: newId(), ...x, label: label.trim() }); });
         toast('Block added');
         setLabel('');
-        const length = end - start, next = Math.min(1410, end);
+        // After a night, the next block starts in the morning.
+        const next = end >= 1440 ? 420 : end;
         setStart(next);
-        setEnd(Math.min(1440, next + length));
+        setEnd(Math.min(1440, next + (end >= 1440 ? 60 : end - start)));
       }}>
         <label for="what" class="sm lilac">New block</label>
         <input id="what" class="field" value={label} maxLength={60} placeholder="Deep work" onInput={(e) => setLabel(e.currentTarget.value)} />
         <div class="row">
           <label class="sm muted">From<select class="field" value={start} onChange={(e) => {
             const v = Number(e.currentTarget.value);
-            setEnd(Math.min(1440, v + Math.max(30, end - start)));
+            setEnd(v + end - start);
             setStart(v);
           }}>{slots.slice(0, 48).map((m) => <option value={m}>{hhmm(m)}</option>)}</select></label>
           <label class="sm muted">To<select class="field" value={end} onChange={(e) => setEnd(Number(e.currentTarget.value))}>
-            {slots.filter((m) => m > start).map((m) => <option value={m}>{hhmm(m)}</option>)}</select></label>
+            {slots.slice(1, 48).map((m) => start + m).map((m) => <option value={m}>{m > 1440 ? `${hhmm(m - 1440)} next day` : hhmm(m)}</option>)}</select></label>
         </div>
-        {clash && label.trim() && <p class="sm" role="alert">This overlaps “{clash.label}”. Pick another time.</p>}
+        {clash && label.trim() && <p class="sm" role="alert">This overlaps “{clash.label}” on {LONG[clash.weekday]}. Pick another time.</p>}
         <button class="btn primary wide" disabled={!valid}>Add block</button>
       </form>
     </Screen>

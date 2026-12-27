@@ -5,12 +5,12 @@ import type { State } from './types';
 export const emptyState = (): State => ({
   version: 1,
   tasks: [], habits: {}, gratitude: {}, focus: [], breaths: [], breakSets: [], workouts: [],
-  live: null, focusTimer: null,
+  live: null, focusTimer: null, sitting: null,
   timer: { mode: 'emom', clock: idle() },
   timerRounds: { emom: 10, amrap: 12, tabata: 8 },
   counter: 0, challenge: null, pastChallenges: [],
   alterEgo: { name: 'The Goat', traits: 'Calm, precise, keeps every promise.' },
-  plan: [], settings: { sound: true },
+  plan: [], scans: [], settings: { sound: true },
 });
 
 type Check = (v: unknown) => boolean;
@@ -51,6 +51,7 @@ const shape: Record<keyof State, Check> = {
     cardioClock: clock, cardio, entries: list(entry), cur: nil(obj({ entry: num, set: num })), restEndsAt: nil(num),
   })),
   focusTimer: nil(obj({ id: str, phase: oneOf('work', 'break'), minutes: num, title: str, taskId: nil(str), clock })),
+  sitting: nil(obj({ id: str, minutes: num, startedAt: num })),
   timer: obj({ mode: oneOf('emom', 'amrap', 'tabata', 'stopwatch'), clock }),
   timerRounds: obj({ emom: num, amrap: num, tabata: num }),
   counter: num,
@@ -58,6 +59,7 @@ const shape: Record<keyof State, Check> = {
   pastChallenges: list(challenge),
   alterEgo: obj({ name: str, traits: str }),
   plan: list(obj({ id: str, weekday: num, start: num, end: num, label: str })),
+  scans: list(obj({ id: str, day, v: (v) => obj({ weight: num, fat: num, muscle: num })(v) && Object.values(v as object).every(num) })),
   settings: obj({ sound: bool }),
 };
 
@@ -70,6 +72,7 @@ export function parseState(raw: string): State | null {
   for (const key of Object.keys(shape) as (keyof State)[]) if (!shape[key](merged[key])) return null;
   const cur = merged.live?.cur;
   if (cur && !merged.live!.entries[cur.entry]?.sets[cur.set]) return null;
+  merged.scans.sort((a, b) => a.day.localeCompare(b.day));
   merged.workouts.sort((a, b) => a.startedAt - b.startedAt);
   return merged;
 }

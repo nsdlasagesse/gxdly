@@ -1,8 +1,8 @@
 /** Dates, timers, XP, league and the saved file. */
 import { expect, test } from 'vitest';
 import { elapsed, pause, resume, roundView, running } from '../src/lib/clock';
-import { addDays, daysBetween, weekday } from '../src/lib/date';
-import { achievements, habitDone, league, levelOf, streak, toggleHabit, totalXp, XP } from '../src/lib/progress';
+import { addDays, daysBetween, splitNight, weekday } from '../src/lib/date';
+import { achievements, habitDone, league, levelOf, streak, toggleHabit, totalXp, unfinished, XP } from '../src/lib/progress';
 import { emptyState, parseState } from '../src/lib/schema';
 import { entry, workout } from './helpers';
 
@@ -10,6 +10,21 @@ test('days survive clock changes and year ends', () => {
   expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
   expect(daysBetween('2027-03-27', '2027-03-29')).toBe(2);
   expect(weekday('2027-01-04')).toBe(0);
+});
+
+test('a night block is split at midnight, Sunday runs into Monday', () => {
+  expect(splitNight(6, 1380, 1860)).toEqual([{ weekday: 6, start: 1380, end: 1440 }, { weekday: 0, start: 0, end: 420 }]);
+  expect(splitNight(2, 1380, 1440)).toEqual([{ weekday: 2, start: 1380, end: 1440 }]);
+});
+
+test('open tasks of the last week come back, newest first, a repeated title once', () => {
+  const s = emptyState(), add = (id: string, day: string, title: string, done = false) => s.tasks.push({ id, day, title, blocks: 1, done });
+  add('old', '2026-12-20', 'too old');
+  add('a', '2027-01-01', 'edit');
+  add('b', '2027-01-02', 'call');
+  add('c', '2027-01-01', 'gym');
+  add('d', '2027-01-02', 'gym', true);
+  expect(unfinished(s, '2027-01-04').map((t) => t.id)).toEqual(['b', 'a']);
 });
 
 test('a paused clock keeps its time', () => {

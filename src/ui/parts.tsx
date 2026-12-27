@@ -1,18 +1,46 @@
 /** Shared building blocks: screen frame, sections, choices, steppers, dialogs, toast, ring. */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { goBack, parentOf, takeLanding } from '../lib/nav';
 import { Icon } from './icons';
 
-export function Screen({ title, kicker, back, children }: {
-  title: string; kicker?: ComponentChildren; back?: string; children: ComponentChildren;
+/** Names shown on the way back, as iPhone apps do. */
+const NAMES: Record<string, string> = {
+  daily: 'Daily', focus: 'Focus', train: 'Train', 'train/history': 'All sessions', 'train/live': 'Session', timers: 'Timers',
+  rituals: 'Rituals', 'rituals/wimhof': 'Wim Hof', you: 'You', 'you/body': 'Body', 'you/league': 'League', 'you/settings': 'Settings', 'you/guide': 'Find your way',
+};
+
+/** `back` lists the pages that can lead here, the default first. `action` stays in the top bar. */
+export function Screen({ title, kicker, back, action, children }: {
+  title: string; kicker?: ComponentChildren; back?: string | string[]; action?: ComponentChildren; children: ComponentChildren;
 }) {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => { document.title = `${title} | Gxdly`; }, [title]);
-  // Each screen starts at its title, for the eye and for screen readers.
-  useEffect(() => { scrollTo(0, 0); h1.current?.focus({ preventScroll: true }); }, []);
+  const [up] = useState(() => (back ? parentOf([back].flat(), Object.keys(NAMES)) : null));
+  const [scrolled, setScrolled] = useState(false);
+  // A new screen starts at its title. A step back returns to the same place, on the link that was used.
+  useLayoutEffect(() => {
+    const { y, from } = takeLanding();
+    scrollTo(0, y);
+    const link = from ? document.querySelector<HTMLElement>(`main a[href=${JSON.stringify(`#/${from}`)}]`) : null;
+    (link ?? h1.current)?.focus({ preventScroll: true });
+  }, []);
+  // Once the title scrolls away, the top bar takes it over.
+  useEffect(() => {
+    if (!up || !h1.current) return;
+    const seen = new IntersectionObserver(([e]) => setScrolled(!e.isIntersecting && e.boundingClientRect.top < 60), { rootMargin: '-48px 0px 0px' });
+    seen.observe(h1.current);
+    return () => seen.disconnect();
+  }, [up]);
   return (
     <main id="main" class="screen">
-      {back && <a class="back" href={`#/${back}`}><Icon name="back" />Back</a>}
+      {up && (
+        <div class={`top ${scrolled ? 'on' : ''}`}>
+          <a class="back" href={`#/${up}`} aria-label={`Back to ${NAMES[up] ?? 'the page before'}`} onClick={(e) => { e.preventDefault(); goBack(up); }}><Icon name="back" />{NAMES[up] ?? 'Back'}</a>
+          <span aria-hidden="true">{title}</span>
+          {action}
+        </div>
+      )}
       {kicker && <p class="kicker">{kicker}</p>}
       <h1 ref={h1} tabIndex={-1}>{title}</h1>
       {children}
@@ -47,13 +75,13 @@ export function Choice<T extends string | number>({ label, options, value, onCha
   );
 }
 
-export function Stepper({ label, value, onChange, step = 1, min = 0, max = 999, unit = '', big }: {
+export function Stepper({ label, value, onChange, step = 1, min = 0, max = 999, unit = '' }: {
   label: string; value: number; onChange: (v: number) => void;
-  step?: number; min?: number; max?: number; unit?: string; big?: boolean;
+  step?: number; min?: number; max?: number; unit?: string;
 }) {
   const set = (v: number) => onChange(Math.min(max, Math.max(min, Math.round(v * 100) / 100)));
   return (
-    <div class={`stepper ${big ? 'big' : ''}`} role="group" aria-label={label}>
+    <div class="stepper" role="group" aria-label={label}>
       <button type="button" class="step" aria-label={`Less, ${label}`} disabled={value <= min} onClick={() => set(value - step)}>−</button>
       <output class="serif">{value}{unit && <small> {unit}</small>}</output>
       <button type="button" class="step" aria-label={`More, ${label}`} disabled={value >= max} onClick={() => set(value + step)}>+</button>
@@ -78,17 +106,24 @@ export function Confirm({ title, text, action, onYes, onClose }: {
   );
 }
 
-let show: (text: string) => void = () => {};
+// A message sent before the host is ready waits for it.
+let waiting = '';
+let show: (text: string) => void = (text) => { waiting = text; };
 export const toast = (text: string): void => show(text);
 export function ToastHost() {
-  const [text, set] = useState('');
-  useEffect(() => { show = set; }, []);
+  // The id makes the same text twice in a row show, and be read, twice.
+  const [msg, set] = useState({ text: '', id: 0 });
   useEffect(() => {
-    if (!text) return;
-    const t = setTimeout(() => set(''), 4000);
+    show = (text) => set((m) => ({ text, id: m.id + 1 }));
+    if (waiting) show(waiting);
+    waiting = '';
+  }, []);
+  useEffect(() => {
+    if (!msg.text) return;
+    const t = setTimeout(() => show(''), 4000);
     return () => clearTimeout(t);
-  }, [text]);
-  return <div class="toast-host" role="status">{text && <p class="toast">{text}</p>}</div>;
+  }, [msg.id]);
+  return <div class="toast-host" role="status">{msg.text && <p key={msg.id} class="toast">{msg.text}</p>}</div>;
 }
 
 /** `share` goes from 0 to 1. */

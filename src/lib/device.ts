@@ -58,18 +58,25 @@ export function useWakeLock(active: boolean): void {
 export async function offlineReady(): Promise<boolean> {
   if (!('serviceWorker' in navigator) || !('caches' in window)) return false;
   await navigator.serviceWorker.ready;
-  return (await caches.match('./')) !== undefined;
+  const parts = [...document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>('script[src],link[rel=stylesheet]')];
+  const found = await Promise.all(['./', ...parts.map((x) => ('src' in x ? x.src : x.href))].map((x) => caches.match(x)));
+  return found.every((x) => x !== undefined);
 }
 
-export async function exportBackup(raw?: string): Promise<void> {
+/** Opened from its icon, not in a browser tab. The two do not share their data. */
+export const isInstalled = (): boolean =>
+  matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+
+/** False when the user closed the share sheet. */
+export async function exportBackup(raw?: string): Promise<boolean> {
   flush();
   const name = `gxdly-${raw === undefined ? 'backup' : 'damaged'}-${toDay()}.json`;
   const file = new File([raw ?? JSON.stringify(getState())], name, { type: 'application/json' });
   // An installed iPhone app cannot download: its share sheet offers "Save to Files".
   const touch = matchMedia('(pointer: coarse)').matches;
   if (touch && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return; } catch (e) {
-      if ((e as Error).name === 'AbortError') return;
+    try { await navigator.share({ files: [file] }); return true; } catch (e) {
+      if ((e as Error).name === 'AbortError') return false;
     }
   }
   const url = URL.createObjectURL(file);
@@ -78,4 +85,5 @@ export async function exportBackup(raw?: string): Promise<void> {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return true;
 }

@@ -1,6 +1,7 @@
 /** Small hooks: the current time, today, and the page address. */
 import { useEffect, useState } from 'preact/hooks';
 import { toDay } from './date';
+import { arrive, currentPath } from './nav';
 
 /** Re-renders every `ms` while active, and at once when the app comes back. */
 export function useNow(active: boolean, ms = 250): number {
@@ -27,17 +28,12 @@ export function keepFocus(selector: string): void {
   }));
 }
 
-const path = () => location.hash.replace(/^#\/?/, '') || 'daily';
 export function useRoute(): string[] {
-  const [route, set] = useState(path);
+  const [route, set] = useState(currentPath);
   useEffect(() => {
-    const sync = () => set(path());
+    const sync = () => set(arrive());
     addEventListener('hashchange', sync);
     return () => removeEventListener('hashchange', sync);
   }, []);
   return route.split('/');
-}
-/** `swap` replaces the page in the history, so Back never returns to a finished step. */
-export function go(to: string, swap = false): void {
-  if (swap) location.replace(`#/${to}`); else location.hash = `/${to}`;
 }

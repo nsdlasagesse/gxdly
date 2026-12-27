@@ -1,7 +1,7 @@
 /** Train home, the detail of each routine, and the list of past sessions. */
 import { useState } from 'preact/hooks';
 import { shortDate } from '../lib/date';
-import { go } from '../lib/hooks';
+import { go } from '../lib/nav';
 import { unlockSound } from '../lib/device';
 import { allRecords, bestsOf, lastSets, minutesOf, nextRoutine, setsText, totals } from '../lib/history';
 import { createLive } from '../lib/live';

@@ -1,21 +1,23 @@
 /** Home: today's three tasks, the habits of the week, three lines of gratitude. */
 import { useState } from 'preact/hooks';
-import { addDays, longDate, weekOf } from '../lib/date';
+import { addDays, count, longDate, weekOf } from '../lib/date';
+import { isInstalled } from '../lib/device';
 import { keepFocus, useToday } from '../lib/hooks';
-import { gratitudeCount, habitCount, habitDone, HABITS, league, levelOf, streak, toggleHabit, totalXp, XP } from '../lib/progress';
-import { newId, update, useStore } from '../lib/store';
+import { gratitudeCount, habitCount, habitDone, HABITS, league, levelOf, streak, toggleHabit, totalXp, unfinished, XP } from '../lib/progress';
+import { getState, newId, replace, update, useStore } from '../lib/store';
 import type { Day, State } from '../lib/types';
 import { Crest, Icon } from '../ui/icons';
-import { Bar, Screen, Section, Stepper, toast } from '../ui/parts';
+import { Bar, LinkRow, Screen, Section, Stepper, toast } from '../ui/parts';
 
 const PROMPTS = ['Something that went well', 'Someone who helped', 'Something you already have'];
 
 export function Daily() {
-  const s = useStore(), today = useToday();
+  const s = useStore(), today = useToday(), [inBrowser] = useState(() => !isInstalled() && matchMedia('(pointer: coarse)').matches);
   return (
     <>
       <Screen title="Get rich or die tryin’" kicker={longDate(today)}>
         <Rank s={s} today={today} />
+        {inBrowser && <ul class="list"><LinkRow to="you/settings" title="Put Gxdly on your home screen" detail="Do it first: the icon keeps its own data" /></ul>}
         <Tasks s={s} today={today} />
         <Habits s={s} today={today} />
         <Gratitude s={s} today={today} />
@@ -42,7 +44,7 @@ function Rank({ s, today }: { s: State; today: Day }) {
 function Tasks({ s, today }: { s: State; today: Day }) {
   const tasks = s.tasks.filter((t) => t.day === today);
   const yesterday = addDays(today, -1);
-  const left = s.tasks.filter((t) => t.day === yesterday && !t.done && !tasks.some((n) => n.title === t.title));
+  const left = unfinished(s, today);
   const [title, setTitle] = useState(''), [blocks, setBlocks] = useState(1);
   const add = (e: Event) => {
     e.preventDefault();
@@ -50,10 +52,14 @@ function Tasks({ s, today }: { s: State; today: Day }) {
     update((d) => { d.tasks.push({ id: newId(), day: today, title: title.trim(), blocks, done: false }); });
     setTitle('');
     setBlocks(1);
+    keepFocus('#new-task');
   };
-  const carry = () => update((d) => {
-    for (const t of left.slice(0, 3 - tasks.length)) d.tasks.push({ ...t, id: newId(), day: today });
-  });
+  // The task itself moves, so its finished focus blocks still count.
+  const carry = () => {
+    const ids = left.slice(0, 3 - tasks.length).map((t) => t.id);
+    update((d) => { for (const t of d.tasks) if (ids.includes(t.id)) t.day = today; });
+    keepFocus('#new-task');
+  };
   return (
     <Section title="Today’s three" aside={tasks.length ? `${tasks.filter((t) => t.done).length} of ${tasks.length} done` : ''}>
       <div class="card">
@@ -92,7 +98,7 @@ function Tasks({ s, today }: { s: State; today: Day }) {
           </form>
         )}
         {left.length > 0 && tasks.length < 3 && (
-          <button class="btn ghost wide" onClick={carry}>Bring over yesterday’s unfinished</button>
+          <button class="btn ghost wide" onClick={carry}>{left.every((t) => t.day === yesterday) ? 'Bring over yesterday’s unfinished' : 'Bring over unfinished tasks'}</button>
         )}
       </div>
     </Section>
@@ -100,25 +106,28 @@ function Tasks({ s, today }: { s: State; today: Day }) {
 }
 
 function Habits({ s, today }: { s: State; today: Day }) {
-  const week = weekOf(today), run = streak(s, today);
+  const [back, setBack] = useState(false);
+  const day = back ? addDays(today, -1) : today, when = back ? 'yesterday' : 'today';
+  const week = weekOf(day), run = streak(s, today);
   return (
-    <Section title="Habits" aside={run ? `${run}-day streak` : `${habitCount(s, today)} of 6 today`}>
+    <Section title="Habits" aside={back ? `Yesterday, ${habitCount(s, day)} of 6` : run ? `${run}-day streak` : `${habitCount(s, today)} of 6 today`}>
       <div class="card habits">
         <div class="days" aria-hidden="true">{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) =>
-          <span class={week[i] === today ? 'now' : ''}>{d}</span>)}</div>
+          <span class={week[i] === day ? 'now' : ''}>{d}</span>)}</div>
         {HABITS.map((h) => {
-          const on = habitDone(s, h.id, today);
+          const on = habitDone(s, h.id, day);
           return (
             <button key={h.id} class="habit" aria-pressed={on}
-              aria-label={`${h.name} today. ${week.filter((d) => habitDone(s, h.id, d)).length} days this week.`}
-              onClick={() => update((d) => toggleHabit(d, h.id, today))}>
+              aria-label={`${h.name} ${when}. ${count(week.filter((d) => habitDone(s, h.id, d)).length, 'day')} ${back ? 'that' : 'this'} week.`}
+              onClick={() => update((d) => toggleHabit(d, h.id, day))}>
               <span>{h.name}</span>
               <span class="dots" aria-hidden="true">{week.map((d) =>
-                <i class={`${habitDone(s, h.id, d) ? 'on' : ''} ${d === today ? 'today' : ''} ${d > today ? 'future' : ''}`} />)}</span>
+                <i class={`${habitDone(s, h.id, d) ? 'on' : ''} ${d === day ? 'today' : ''} ${d > today ? 'future' : ''}`} />)}</span>
             </button>
           );
         })}
-        <p class="muted sm note">Tap a row to mark today. Sessions, blocks and breathing fill in alone. 4 of 6 keeps the streak.</p>
+        <p class="muted sm note">Tap a row to mark {when}. Sessions, blocks and breathing fill in alone. 4 of 6 keeps the streak.</p>
+        <button class="link" onClick={() => setBack(!back)}>{back ? 'Back to today' : 'Correct yesterday'}</button>
       </div>
     </Section>
   );
@@ -135,11 +144,10 @@ function Gratitude({ s, today }: { s: State; today: Day }) {
             <input aria-label={`Gratitude ${i + 1}: ${p}`} placeholder={p} value={lines[i] ?? ''} maxLength={200}
               onInput={(e) => {
                 const text = e.currentTarget.value;
-                update((d) => {
-                  const l = d.gratitude[today] ?? ['', '', ''];
-                  l[i] = text;
-                  d.gratitude[today] = l;
-                });
+                // Only this day is copied, so typing stays quick after years of data.
+                const now = getState(), l = [...(now.gratitude[today] ?? ['', '', ''])];
+                l[i] = text;
+                replace({ ...now, gratitude: { ...now.gratitude, [today]: l } });
               }} />
           </li>
         ))}

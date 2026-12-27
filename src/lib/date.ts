@@ -38,6 +38,16 @@ export const longDate = (day: Day): string =>
 export const shortDate = (day: Day): string =>
   fromDay(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
+/** "1 set", "2 sets". */
+export const count = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+export interface Span { weekday: number; start: number; end: number }
+/** A block that ends after midnight becomes two, one on each day. */
+export function splitNight(weekday: number, start: number, end: number): Span[] {
+  if (end <= 1440) return [{ weekday, start, end }];
+  return [{ weekday, start, end: 1440 }, { weekday: (weekday + 1) % 7, start: 0, end: end - 1440 }];
+}
+
 /** 75 becomes "1:15". */
 export function mmss(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));

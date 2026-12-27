@@ -1,7 +1,8 @@
 /** A finished session: the summary right after it, then its page with corrections. */
 import { useState } from 'preact/hooks';
 import { shortDate } from '../lib/date';
-import { go, keepFocus } from '../lib/hooks';
+import { keepFocus } from '../lib/hooks';
+import { goBack } from '../lib/nav';
 import { allRecords, mainReps, mainSets, minutesOf, previousSame, recordText, setsText, totals } from '../lib/history';
 import { achievements, XP } from '../lib/progress';
 import { exercise, routineById } from '../lib/routines';
@@ -32,7 +33,7 @@ export function Session({ id, fresh }: { id: string; fresh: boolean }) {
   const name = `${w.entries.some((e) => e.core) && w.routine !== 'core' ? 'Warm-up & Core + ' : ''}${routineById(w.routine)?.name}`;
   return (
     <Screen title={fresh ? 'Session complete' : routineById(w.routine)?.name ?? w.routine}
-      kicker={fresh ? `${name}, ${shortDate(w.day)}` : shortDate(w.day)} back={fresh ? undefined : 'train/history'}>
+      kicker={fresh ? `${name}, ${shortDate(w.day)}` : shortDate(w.day)} back={fresh ? undefined : ['train/history', 'train']}>
       <div class="card"><Stats items={[[minutesOf(w), 'min'], [t.sets, 'sets'], [t.reps, 'reps']]} />
         <p class="lilac sm">{compare(s, w)}</p>{fresh && <p class="muted sm">+{XP.session + hits.length * XP.record} XP</p>}</div>
       {hits.length > 0 && (
@@ -55,11 +56,11 @@ export function Session({ id, fresh }: { id: string; fresh: boolean }) {
       {!editing && (
         <div class="row">
           <button class="btn ghost" onClick={() => { setEditing(true); keepFocus('.edit input'); }}>Edit sets</button>
-          {fresh ? <a class="btn primary" href="#/train">Done</a> : <button class="btn quiet" onClick={() => setAsking(true)}>Delete session</button>}
+          {fresh ? <button class="btn primary" onClick={() => goBack('train')}>Done</button> : <button class="btn quiet" onClick={() => setAsking(true)}>Delete session</button>}
         </div>
       )}
       {asking && <Confirm title="Delete this session?" text="Its sets, records and XP go with it. This cannot be undone." action="Delete session" onClose={() => setAsking(false)}
-        onYes={() => { go('train/history', true); update((d) => { d.workouts = d.workouts.filter((x) => x.id !== id); }); }} />}
+        onYes={() => { goBack('train/history'); update((d) => { d.workouts = d.workouts.filter((x) => x.id !== id); }); }} />}
     </Screen>
   );
 }
@@ -68,7 +69,7 @@ function Edit({ w, onDone }: { w: Workout; onDone: () => void }) {
   const [entries, set] = useState(() => structuredClone(w.entries));
   const change = (e: number, i: number, key: 'value' | 'kg', raw: string) => {
     const n = Number(raw.replace(',', '.'));
-    if (!raw.trim() || !Number.isFinite(n) || n < 0) return;
+    if (!Number.isFinite(n) || n < 0) return;
     const next = structuredClone(entries);
     next[e].sets[i][key] = key === 'value' ? Math.round(n) : n;
     set(next);
@@ -78,7 +79,7 @@ function Edit({ w, onDone }: { w: Workout; onDone: () => void }) {
       e.preventDefault();
       const kept = entries.map((x) => ({ ...x, sets: x.sets.filter((y) => y.value > 0) })).filter((x) => x.sets.length);
       if (!kept.length) { toast('Keep at least one set, or delete the session'); return; }
-      update((d) => { d.workouts.find((x) => x.id === w.id)!.entries = kept; });
+      update((d) => { d.workouts = d.workouts.map((x) => (x.id === w.id ? { ...x, entries: kept } : x)); });
       toast('Sets saved');
       onDone();
     }}>
@@ -96,7 +97,7 @@ function Edit({ w, onDone }: { w: Workout; onDone: () => void }) {
           </fieldset>
         );
       })}
-      <p class="muted sm">Set a value to 0 to remove that set.</p>
+      <p class="muted sm">Empty or 0 removes that set.</p>
       <div class="row"><button type="button" class="btn ghost" onClick={onDone}>Cancel</button><button class="btn primary">Save sets</button></div>
     </form>
   );

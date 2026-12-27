@@ -19,9 +19,11 @@ export function endBlock(now: number): void {
   const minutes = Math.min(t.minutes, Math.round(elapsed(t.clock, now) / 60_000));
   // The block may have ended while the phone slept.
   const over = Math.max(0, -left(t, now)) * 1000;
+  const rest = t.minutes >= 50 ? 10 : 5;
   update((d) => {
     d.focus.push({ id: t.id, day: toDay(now - over), minutes, title: t.title, taskId: t.taskId });
-    d.focusTimer = { ...t, id: newId(), phase: 'break', minutes: t.minutes >= 50 ? 10 : 5, clock: running(now) };
+    // Back long after the end: the break is over too.
+    d.focusTimer = over >= rest * 60_000 ? null : { ...t, id: newId(), phase: 'break', minutes: rest, clock: running(now) };
   });
   ring(true);
   toast(`Block logged, ${minutes} min, +${XP.focus} XP`);
@@ -46,11 +48,14 @@ export function Focus() {
   return s.focusTimer ? <Running t={s.focusTimer} /> : <Setup />;
 }
 
+/** Picked instead of a task: the block counts, but for no task. */
+const FREE = 'free';
+
 function Setup() {
   const s = useStore(), today = useToday();
   const tasks = s.tasks.filter((t) => t.day === today && !t.done);
   const [minutes, setMinutes] = useState(25), [picked, setPicked] = useState<string | null>(null);
-  const task = tasks.find((t) => t.id === picked) ?? tasks[0];
+  const task = picked === FREE ? undefined : tasks.find((t) => t.id === picked) ?? tasks[0];
   const logs = s.focus.filter((f) => f.day === today);
   const start = () => {
     unlockSound();
@@ -75,6 +80,10 @@ function Setup() {
                 <span class="muted sm num">{s.focus.filter((f) => f.taskId === t.id).length} / {t.blocks}</span>
               </label>
             ))}
+            <label>
+              <input type="radio" name="task" class="chk" checked={!task} onChange={() => setPicked(FREE)} />
+              <span class="grow">Something else</span>
+            </label>
           </fieldset>
         ) : <p class="card muted">No open task today. Start a free block, or <a href="#/daily">add your three tasks</a>.</p>}
       </Section>
@@ -129,7 +138,10 @@ function Running({ t }: { t: FocusTimer }) {
               <button class="btn ghost" onClick={() => { update((d) => { d.breakSets.push({ id: t.id, day: toDay() }); }); keepFocus('h1'); }}>I did it</button>
             )}
           </div>
-          <button class="btn primary wide" onClick={() => update((d) => { d.focusTimer = null; })}>End break</button>
+          <button class="btn primary wide" onClick={() => {
+            // A double tap on Finish block must not end the break too.
+            if (elapsed(t.clock, Date.now()) > 500) update((d) => { d.focusTimer = null; });
+          }}>End break</button>
         </>
       )}
       {asking && <Confirm title="Stop this block?" text="Under 5 minutes, it will not be logged." action="Stop block"

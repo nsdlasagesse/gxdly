@@ -26,7 +26,7 @@ Checks, builds, then publishes `dist/` on the `gh-pages` branch. GitHub Pages se
 https://nsdlasagesse.github.io/gxdly/. Commit first: the published version is named after the last commit.
 
 An update downloads in the background and shows at the next opening.
-You > Settings says "Ready without internet" once the whole app is on the phone.
+You > Settings and backup says "Ready without internet" once the whole app is on the phone.
 
 `npm run serve` serves `dist/` on this computer only, at http://127.0.0.1:4318.
 
@@ -34,6 +34,7 @@ You > Settings says "Ready without internet" once the whole app is on the phone.
 
 - `src/lib/`: rules and data, no interface. `routines.ts` holds the workouts and their targets.
 - `src/ui/`: icons and shared parts.
+- `src/lib/nav.ts`: way back, kept scroll and slides. Use its `go` and `goBack`, never `history` directly.
 - `src/screens/`: one file per area.
 - `src/styles/`: tokens and page frame, shared parts, screens, motion.
 - `public/sw.js`: offline cache. `vite.config.ts` fills in its file list at build time.
