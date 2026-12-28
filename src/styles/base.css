@@ -31,6 +31,7 @@ h1:focus-visible{outline:none}
 .screen{max-width:30rem;margin:0 auto;padding:calc(1.25rem + env(safe-area-inset-top)) 1rem calc(var(--dock) + 2rem)}
 .screen > * + *{margin-top:.75rem}
 .screen > h1{margin-top:0}
+.centered > h1,.centered > .kicker{text-align:center}
 .serif{font-family:var(--serif);font-variant-numeric:lining-nums tabular-nums}
 .num{font-variant-numeric:lining-nums tabular-nums}
 .sm{font-size:.825rem}

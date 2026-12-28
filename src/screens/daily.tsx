@@ -15,7 +15,7 @@ export function Daily() {
   const s = useStore(), today = useToday(), [inBrowser] = useState(() => !isInstalled() && matchMedia('(pointer: coarse)').matches);
   return (
     <>
-      <Screen title="Get rich or die tryin’" kicker={longDate(today)}>
+      <Screen title="Get Rich or Die Tryin’" kicker={longDate(today)} centered>
         <Rank s={s} today={today} />
         {inBrowser && <ul class="list"><LinkRow to="you/settings" title="Put Gxdly on your home screen" detail="Do it first: the icon keeps its own data" /></ul>}
         <Tasks s={s} today={today} />

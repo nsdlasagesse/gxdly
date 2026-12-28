@@ -11,8 +11,8 @@ const NAMES: Record<string, string> = {
 };
 
 /** `back` lists the pages that can lead here, the default first. `action` stays in the top bar. */
-export function Screen({ title, kicker, back, action, children }: {
-  title: string; kicker?: ComponentChildren; back?: string | string[]; action?: ComponentChildren; children: ComponentChildren;
+export function Screen({ title, kicker, back, action, centered, children }: {
+  title: string; kicker?: ComponentChildren; back?: string | string[]; action?: ComponentChildren; centered?: boolean; children: ComponentChildren;
 }) {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => { document.title = `${title} | Gxdly`; }, [title]);
@@ -33,7 +33,7 @@ export function Screen({ title, kicker, back, action, children }: {
     return () => seen.disconnect();
   }, [up]);
   return (
-    <main id="main" class="screen">
+    <main id="main" class={`screen ${centered ? 'centered' : ''}`}>
       {up && (
         <div class={`top ${scrolled ? 'on' : ''}`}>
           <a class="back" href={`#/${up}`} aria-label={`Back to ${NAMES[up] ?? 'the page before'}`} onClick={(e) => { e.preventDefault(); goBack(up); }}><Icon name="back" />{NAMES[up] ?? 'Back'}</a>
